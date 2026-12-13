@@ -381,34 +381,31 @@ void applyTagStyle() {
   }
 }
 
+/** A tag line of two parts side by side, each in its own colour; an empty part is left out. */
+struct TagLine {
+  const char* a;
+  uint16_t a_color;
+  const char* b;
+  uint16_t b_color;
+};
+
+int tagLineWidth(const TagLine& l) {
+  const int wa = l.a[0] != '\0' ? s_draw->textWidth(l.a) : 0;
+  const int wb = l.b[0] != '\0' ? s_draw->textWidth(l.b) : 0;
+  return wa + wb + (wa && wb ? s_draw->textWidth(" ") : 0);
+}
+
+/** The tag's two lines: callsign and route, then type and altitude. */
+void tagLines(const services::adsb::Aircraft& plane, TagLine out[2]) {
+  out[0] = {plane.callsign, radar::kColorLabel, plane.route, radar::kColorLabel};
+  out[1] = {plane.type, radar::kColorTagType, plane.alt, radar::kColorTagAltitude};
+}
+
 int measureTagBlockWidth(const services::adsb::Aircraft& plane) {
   applyTagStyle();
-  int max_w = 0;
-  if (plane.callsign[0] != '\0') {
-    const int w = s_draw->textWidth(plane.callsign);
-    if (w > max_w) {
-      max_w = w;
-    }
-  }
-  if (plane.route[0] != '\0') {
-    const int w = s_draw->textWidth(plane.route);
-    if (w > max_w) {
-      max_w = w;
-    }
-  }
-  if (plane.type[0] != '\0') {
-    const int w = s_draw->textWidth(plane.type);
-    if (w > max_w) {
-      max_w = w;
-    }
-  }
-  if (plane.alt[0] != '\0') {
-    const int w = s_draw->textWidth(plane.alt);
-    if (w > max_w) {
-      max_w = w;
-    }
-  }
-  return max_w;
+  TagLine lines[2];
+  tagLines(plane, lines);
+  return std::max(tagLineWidth(lines[0]), tagLineWidth(lines[1]));
 }
 
 void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
@@ -417,7 +414,7 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
 
   const int line_h = s_draw->fontHeight();
   const int block_w = measureTagBlockWidth(plane);
-  const int block_h = line_h * (plane.route[0] != '\0' ? 4 : 3);
+  const int block_h = line_h * 2;
   int ly = y - block_h / 2;
 
   const int symbol_half =
@@ -428,35 +425,28 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
   if (tag_on_right) {
     anchor_x = x + symbol_half + radar::kAircraftLabelGapPx;
     anchor_x = std::min(anchor_x, radar::kSize - block_w - 1);
-    s_draw->setTextDatum(textdatum_t::top_left);
   } else {
     anchor_x = x - symbol_half - radar::kAircraftLabelGapPx;
     anchor_x = std::max(anchor_x, block_w + 1);
-    s_draw->setTextDatum(textdatum_t::top_right);
   }
   ly = std::max(1, std::min(ly, radar::kSize - block_h - 1));
+  s_draw->setTextDatum(textdatum_t::top_left);
 
-  if (plane.callsign[0] != '\0') {
-    s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
-    s_draw->drawString(plane.callsign, anchor_x, ly);
-  }
-  ly += line_h;
-
-  if (plane.route[0] != '\0') {
-    s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
-    s_draw->drawString(plane.route, anchor_x, ly);
+  TagLine lines[2];
+  tagLines(plane, lines);
+  for (const TagLine& l : lines) {
+    // a line right-aligned to the anchor on the left side, left-aligned to it on the right
+    int lx = tag_on_right ? anchor_x : anchor_x - tagLineWidth(l);
+    if (l.a[0] != '\0') {
+      s_draw->setTextColor(l.a_color, radar::kColorBackground);
+      s_draw->drawString(l.a, lx, ly);
+      lx += s_draw->textWidth(l.a) + s_draw->textWidth(" ");
+    }
+    if (l.b[0] != '\0') {
+      s_draw->setTextColor(l.b_color, radar::kColorBackground);
+      s_draw->drawString(l.b, lx, ly);
+    }
     ly += line_h;
-  }
-
-  if (plane.type[0] != '\0') {
-    s_draw->setTextColor(radar::kColorTagType, radar::kColorBackground);
-    s_draw->drawString(plane.type, anchor_x, ly);
-  }
-  ly += line_h;
-
-  if (plane.alt[0] != '\0') {
-    s_draw->setTextColor(radar::kColorTagAltitude, radar::kColorBackground);
-    s_draw->drawString(plane.alt, anchor_x, ly);
   }
 }
 

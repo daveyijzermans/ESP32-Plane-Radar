@@ -89,7 +89,7 @@ As range decreases (or aircraft approach), targets move inward; beyond-ring dots
   - `mqtt://user:pass@host:port/topic`, a broker topic holding the same shape (e.g. adsb-mqtt's `adsb/<slug>/aircraft`); each message replaces the list, and a minute without one blanks it
 - Fetch radius: `ui::radar::fetchRadiusKm()` — scales with the active preset to roughly the screen edge (so rim dots have data)
 - Ground aircraft hidden by default (`kAdsbShowGroundAircraft`)
-- A tag shows the callsign, the route (`AMS-MRS`, from a source's `from` and `to` fields) when known, the type and the altitude
+- A tag is two lines: the callsign with the route (`AMS-MRS`, from a source's `from` and `to` fields) when known, then the type with the altitude
 
 ## Configuration
 
