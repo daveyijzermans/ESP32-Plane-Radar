@@ -390,6 +390,12 @@ int measureTagBlockWidth(const services::adsb::Aircraft& plane) {
       max_w = w;
     }
   }
+  if (plane.route[0] != '\0') {
+    const int w = s_draw->textWidth(plane.route);
+    if (w > max_w) {
+      max_w = w;
+    }
+  }
   if (plane.type[0] != '\0') {
     const int w = s_draw->textWidth(plane.type);
     if (w > max_w) {
@@ -411,7 +417,7 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
 
   const int line_h = s_draw->fontHeight();
   const int block_w = measureTagBlockWidth(plane);
-  const int block_h = line_h * 3;
+  const int block_h = line_h * (plane.route[0] != '\0' ? 4 : 3);
   int ly = y - block_h / 2;
 
   const int symbol_half =
@@ -435,6 +441,12 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
     s_draw->drawString(plane.callsign, anchor_x, ly);
   }
   ly += line_h;
+
+  if (plane.route[0] != '\0') {
+    s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
+    s_draw->drawString(plane.route, anchor_x, ly);
+    ly += line_h;
+  }
 
   if (plane.type[0] != '\0') {
     s_draw->setTextColor(radar::kColorTagType, radar::kColorBackground);

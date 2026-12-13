@@ -130,6 +130,8 @@ void buildParseFilter(JsonDocument& filter) {
   plane["hex"] = true;
   plane["t"] = true;
   plane["seen_pos"] = true;
+  plane["from"] = true;
+  plane["to"] = true;
   filter["ac"] = filter["aircraft"];
 }
 
@@ -245,6 +247,15 @@ void fillTagFields(Aircraft* ac, const JsonObject& plane) {
   copyJsonStringTrimmed(plane, "flight", ac->callsign, sizeof(ac->callsign));
   if (ac->callsign[0] == '\0') {
     copyJsonStringTrimmed(plane, "hex", ac->callsign, sizeof(ac->callsign));
+  }
+
+  char from[4] = {0}, to[4] = {0};
+  copyJsonStringTrimmed(plane, "from", from, sizeof(from));
+  copyJsonStringTrimmed(plane, "to", to, sizeof(to));
+  if (from[0] != '\0' && to[0] != '\0') {
+    snprintf(ac->route, sizeof(ac->route), "%s-%s", from, to);
+  } else {
+    ac->route[0] = '\0';
   }
 
   copyJsonStringTrimmed(plane, "t", ac->type, sizeof(ac->type));

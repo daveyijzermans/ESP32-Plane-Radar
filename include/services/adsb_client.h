@@ -11,6 +11,7 @@ struct Aircraft {
   float track_deg;
   float gs_knots;
   char callsign[9];
+  char route[8];  // "AMS-MRS": the feed's from and to, empty when unknown
   char type[5];
   char alt[12];
 };
